@@ -2,7 +2,7 @@ import pytest
 
 
 # 1. Test reattempting a quiz submission
-def test_quiz_reattempt(auth_client, sample_quiz_setup, mock_evaluate_answers):
+def test_quiz_reattempt(auth_client, sample_quiz_setup):
     quiz_id = sample_quiz_setup["quiz_id"]
     question_id = sample_quiz_setup["question_ids"][0]
 
@@ -18,6 +18,23 @@ def test_quiz_reattempt(auth_client, sample_quiz_setup, mock_evaluate_answers):
 
     res1 = auth_client.post("/answers/", json=payload)
     assert res1.status_code == 200
+    assert sum(r["is_correct"] for r in res1.json()["results"]) == 1
+    payload["userAnswers"] = {question_id: "B"}
+    assert not any(r["is_correct"] for r in auth_client.post("/answers/", json=payload).json()["results"])
+
+
+def test_other_user_cannot_access_quiz(auth_client, sample_quiz_setup):
+    import uuid
+    email = f"other-{uuid.uuid4()}@example.com"
+    auth_client.post("/auth/signup", json={"email": email, "password": "pass1234", "full_name": "Other"})
+    login = auth_client.post("/auth/login", data={"username": email, "password": "pass1234"})
+    headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+    file_id = sample_quiz_setup["file_id"]
+    assert auth_client.get(f"/user/dashboard/files/{file_id}/sections", headers=headers).status_code == 404
+    response = auth_client.post("/answers/", headers=headers, json={
+        "quizData": {"quiz_id": sample_quiz_setup["quiz_id"]}, "userAnswers": {}
+    })
+    assert response.status_code == 404
 
 
 # 2. Test retrieving uploaded files
@@ -60,7 +77,7 @@ def test_invalid_quiz_submission(auth_client, sample_quiz_setup):
         "quizData": {"quiz_id": sample_quiz_setup["quiz_id"]},
         "userAnswers": {"invalid": "data"}  # or malformed input for the test
     })
-    assert response.status_code in (400, 422, 500)  # include 500 if evaluation fails
+    assert response.status_code == 422
 
 
 # 6. Submitting quiz with no answers

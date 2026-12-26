@@ -1,5 +1,9 @@
 # 🧠 Backend – AI-Powered Quiz Web App
 
+[Try the practice demo](https://quiz-app-frontend.nick-efe-oni.dev/) | [API documentation](https://quiz-app-backend.nick-efe-oni.dev/docs)
+
+The hosted version uses local fill-in-the-blank generation, not Gemini. Use only fictional details and non-sensitive sample documents.
+
 This is the **FastAPI backend** for the AI-powered quiz generation platform. It handles user authentication, file uploads, quiz generation using Gemini AI, answer evaluation, history tracking, and more.
 
 ---
@@ -69,8 +73,18 @@ This is the **FastAPI backend** for the AI-powered quiz generation platform. It 
 
 ## 📚 API Documentation
 
-View the auto-generated Swagger UI at:
-👉 https://quiz-backend-nick-4b3aa7c613b0.herokuapp.com/docs
+The former Heroku service is retired. Run locally and open
+http://localhost:8000/docs. Use a dedicated PostgreSQL database and a
+fresh signing secret. Set `FRONTEND_ORIGIN` to the browser origin (no
+trailing slash) and `GEMINI_MODEL` to an available model. The public demo uses
+`QUIZ_MODE=practice`: fill-in-the-blank questions generated locally, not
+Gemini. Source text is retained in PostgreSQL for additional sections. The
+uploaded file is deleted after extraction. Only use synthetic material.
+Use a new database for this schema; existing installations must migrate
+`questions.quiz_id` to UUID and add `uploaded_files.source_text` (text).
+Use a unique `SECRET_KEY` of at least 32 characters.
+The Docker service starts Uvicorn on port 8000. The browser and API use
+different origins, so configure the frontend allowlist before deployment.
 
 ---
 
@@ -119,18 +133,22 @@ pip install -r requirements.txt
 ```
 DATABASE_URL=postgresql://user:password@localhost/quizdb
 GEMINI_API_KEY=your_google_gemini_key
+GEMINI_MODEL=your_enabled_model
 SECRET_KEY=your_jwt_secret_key
 ```
 
-### 4. Run migrations:
+### 4. Start on a fresh database:
 ```bash
-alembic upgrade head
+cd backend
 ```
 
 ### 5. Start backend:
 ```bash
 uvicorn main:app --reload
 ```
+
+Multiple-choice submissions are scored using the stored questions belonging
+to the signed-in user. Gemini is only needed to generate new questions.
 
 ---
 

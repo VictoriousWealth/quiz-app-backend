@@ -68,7 +68,7 @@ Authorization: Bearer <token>
 
 
 - Action:
-    - Sends the quiz and answers to Gemini
+    - Checks ownership and scores the submission against saved answers
     - Stores the answers in DB
     - Returns score, correct answers, and explanations
 

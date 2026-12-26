@@ -1,0 +1,11 @@
+.git
+**/.env*
+**/*.key
+**/__pycache__
+backend/venv
+backend/uploads
+backend/tests
+backend/alembic*
+docs
+cloudflare
+**/*.md

@@ -2,7 +2,7 @@ from sqlalchemy import (
     Column, String, Integer, ForeignKey, Boolean,
     DateTime, Text, JSON
 )
-from sqlalchemy.orm import relationship, declarative_base
+from sqlalchemy.orm import relationship, declarative_base, deferred
 from sqlalchemy.sql import func
 import uuid
 from sqlalchemy.dialects.postgresql import UUID
@@ -36,6 +36,7 @@ class UploadedFile(Base):
     filename = Column(String, nullable=False)
     original_name = Column(String, nullable=True)
     file_type = Column(String)
+    source_text = deferred(Column(Text, nullable=True))
     uploaded_at = Column(DateTime(timezone=True), server_default=func.now())
 
     user = relationship("User", back_populates="uploads")
@@ -58,7 +59,7 @@ class Question(Base):
     __tablename__ = "questions"
 
     id = Column(UUID(as_uuid=True), primary_key=True, default=generate_uuid)
-    quiz_id = Column(String, ForeignKey("quizzes.id"))
+    quiz_id = Column(UUID(as_uuid=True), ForeignKey("quizzes.id"))
     text = Column(Text)
     options = Column(JSON)  # Expects list of strings
     correct_answer = Column(String)

@@ -91,21 +91,15 @@ def auth_client(client, test_user_token):
 
 
 @pytest.fixture(autouse=True)
-def mock_gemini(sample_quiz_setup):
-    quiz_id = sample_quiz_setup["quiz_id"]
-    question_ids = sample_quiz_setup["question_ids"]
+def mock_generation():
+    async def generate(*args):
+        return [{"id": str(uuid.uuid4()), "question": "Example?", "options": ["A", "B", "C", "D"],
+                 "answer": "A", "explanation": "First option."}]
 
-    with patch("services.gemini_service.evaluate_answers") as mock:
-        mock.return_value = {
-            "results": [
-                {
-                    "id": question_ids[0],
-                    "user_answer": "A",
-                    "is_correct": True
-                }
-            ]
-        }
-        yield mock
+    with patch("routes.upload_db.generate_quiz_from_text", generate), patch(
+        "routes.users.generate_additional_questions", generate
+    ):
+        yield
 
 
 
@@ -197,26 +191,3 @@ def sample_quiz_setup(auth_client):
         "question_ids": question_ids,
         "user_id": auth_client.user_id
     }
-
-@pytest.fixture
-def mock_evaluate_answers(sample_quiz_setup):
-    question_id = sample_quiz_setup["question_ids"][0]
-    print("Sent question ID:", question_id)
-
-    mock_response = {
-        "results": [
-            {
-                "id": str(question_id),  # ✅ Must match seeded UUID
-                "question": "Sample Question?",
-                "user_answer": "A",
-                "correct_answer": "A",
-                "is_correct": True,
-                "explanation": "Because A is correct."
-            }
-        ]
-    }
-    print("Mocked Gemini response ID:", mock_response["results"][0]["id"])
-
-
-    with patch("routes.answers.evaluate_answers", return_value=mock_response):
-        yield

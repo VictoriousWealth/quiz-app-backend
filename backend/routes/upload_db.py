@@ -17,9 +17,18 @@ def extract_text_from_file(path, ext):
 
     try:
         if ext == ".pdf":
-            doc = open_pdf(path)
-            text = "\n".join([page.get_text() for page in doc])
+            with open_pdf(path) as doc:
+                if len(doc) > 100:
+                    raise HTTPException(status_code=413, detail="PDF limit is 100 pages.")
+                text = "\n".join(page.get_text() for page in doc)
         elif ext == ".docx":
+            from zipfile import ZipFile, BadZipFile
+            try:
+                with ZipFile(path) as archive:
+                    if sum(i.file_size for i in archive.infolist()) > 20 * 1024 * 1024:
+                        raise HTTPException(status_code=413, detail="DOCX contents exceed 20 MiB.")
+            except BadZipFile:
+                raise HTTPException(status_code=400, detail="Invalid DOCX file.")
             doc = docx.Document(path)
             text = "\n".join([para.text for para in doc.paragraphs])
         else:  # assume .txt
@@ -31,6 +40,8 @@ def extract_text_from_file(path, ext):
         
         return text
 
+    except HTTPException:
+        raise
     except PackageNotFoundError:
         raise HTTPException(status_code=400, detail="Invalid or corrupted DOCX file.")
     except FileDataError:
@@ -60,31 +71,32 @@ async def upload_and_generate_quiz(
         return JSONResponse(status_code=415, content={"error": "Unsupported file type."})
 
 
+    contents = await file.read(5 * 1024 * 1024 + 1)
+    if len(contents) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Upload limit is 5 MiB.")
     with open(file_path, "wb") as f:
-        f.write(await file.read())
+        f.write(contents)
+    try:
+        text = extract_text_from_file(file_path, ext)
+        if len(text) > 60000:
+            raise HTTPException(status_code=413, detail="Use at most 60,000 characters.")
+        questions = await generate_quiz_from_text(text, db)
+    finally:
+        os.remove(file_path)
 
     file_record = UploadedFile(
         user_id=current_user.id,
         filename=filename,
+        source_text=text,
         original_name=file.filename,
         file_type=ext.lower().lstrip(".")
     )
     db.add(file_record)
-    db.commit()
-    db.refresh(file_record)
-
-    # Get text content from file
-    text = extract_text_from_file(file_path, ext)
-
-    # Get quiz JSON from Gemini
-    # response_text = generate_quiz_from_text(text, db)
-    questions = await generate_quiz_from_text(text, db)
-
+    db.flush()
 
     quiz = Quiz(file_id=file_record.id)
     db.add(quiz)
-    db.commit()
-    db.refresh(quiz)
+    db.flush()
 
     for q in questions:
         question = Question(

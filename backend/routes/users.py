@@ -47,7 +47,10 @@ def get_user_files(db: Session = Depends(get_db), current_user: User = Depends(g
 
 @router.get("/dashboard/files/{file_id}/sections")
 def get_sections(file_id: UUID, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    quizzes = db.query(Quiz).filter(Quiz.file_id == file_id).all()
+    file = db.query(UploadedFile).filter_by(id=file_id, user_id=current_user.id).first()
+    if not file:
+        raise HTTPException(status_code=404, detail="File not found")
+    quizzes = db.query(Quiz).filter(Quiz.file_id == file_id).order_by(Quiz.created_at).all()
     data = []
     for i, quiz in enumerate(quizzes):
         questions = db.query(Question).filter(Question.quiz_id == quiz.id).all()
@@ -67,7 +70,9 @@ async def generate_more_questions(file_id: UUID, db: Session = Depends(get_db), 
 
     file_path = f"uploads/{file.filename}"
     try:
-        if file.file_type == 'pdf':
+        if file.source_text:
+            full_text = file.source_text
+        elif file.file_type == 'pdf':
             doc = fitz.open(file_path)
             full_text = "\n".join([page.get_text() for page in doc])
         elif file.file_type == 'docx':
@@ -111,6 +116,7 @@ async def generate_more_questions(file_id: UUID, db: Session = Depends(get_db), 
 
     for q in questions_data:
         question = Question(
+            id=q["id"],
             quiz_id=new_quiz.id,
             text=q["question"],
             options=q["options"],
@@ -183,7 +189,7 @@ def get_quiz_attempts(quiz_id: UUID, db: Session = Depends(get_db), current_user
     if not quiz:
         raise HTTPException(status_code=404, detail="Quiz not found")
 
-    file = db.query(UploadedFile).filter(UploadedFile.id == quiz.file_id).first()
+    file = db.query(UploadedFile).filter_by(id=quiz.file_id, user_id=current_user.id).first()
     if not file:
         raise HTTPException(status_code=404, detail="File not found")
 

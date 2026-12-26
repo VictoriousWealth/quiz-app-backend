@@ -1,7 +1,7 @@
 # 🧱 System Design Overview
 
 ## 🎯 Goal
-Build a full-stack AI-powered quiz web application that allows users to upload learning materials (PDF, DOCX, TXT), generate quizzes from the content using Gemini AI, take the quizzes, receive AI-evaluated feedback, and track their progress over time.
+Build a full-stack AI-powered quiz web application that allows users to upload learning materials (PDF, DOCX, TXT), generate quizzes from the content using Gemini AI, take the quizzes, receive automatically scored feedback, and track their progress over time.
 
 ## 🗂️ Architecture Style
 This is a **classic client-server architecture**, with a React frontend interacting with a FastAPI backend via RESTful API calls. User authentication is handled using **JWT tokens** with optional support for **OAuth2**.
@@ -24,7 +24,7 @@ This is a **classic client-server architecture**, with a React frontend interact
 
 ### 3. AI Integration (Gemini API)
 - Generates quiz questions from raw content
-- Stores context to evaluate quiz submissions in the same conversation
+- Scoring uses the saved answer key, not another model call.
 - Returns correct answers and explanations per question
 
 ### 4. Database (PostgreSQL)
@@ -44,8 +44,8 @@ This is a **classic client-server architecture**, with a React frontend interact
 - Light/dark mode toggle
 
 ## 🚀 Deployment
-- Intended for Heroku (or other cloud platforms such as Render, Vercel, etc.)
-- `.env` file used for local development with keys: `DATABASE_URL`, `GEMINI_API_KEY`, `SECRET_KEY`
+- Cloudflare hosts the React app and routes API requests to Railway. Public practice mode generates questions locally without Gemini.
+- `.env` file used for local development with keys: `DATABASE_URL`, `SECRET_KEY`, `FRONTEND_ORIGIN` and either `QUIZ_MODE=practice` or `GEMINI_MODEL` and `GEMINI_API_KEY`
 
 ## ♿ Accessibility
 - Fully keyboard-navigable UI

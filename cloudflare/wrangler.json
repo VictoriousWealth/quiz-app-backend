@@ -1,0 +1,16 @@
+{
+  "name": "quiz-app-backend",
+  "main": "proxy.mjs",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    {
+      "pattern": "quiz-app-backend.nick-efe-oni.dev",
+      "custom_domain": true
+    }
+  ],
+  "vars": {
+    "ORIGIN": "https://quiz-api-production-181bf4e0.up.railway.app"
+  }
+}

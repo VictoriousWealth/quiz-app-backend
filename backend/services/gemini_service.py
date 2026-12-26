@@ -9,6 +9,7 @@ from sqlalchemy.future import select
 from sqlalchemy.orm import Session
 
 from db.models import Quiz, Question
+from services.practice import practice_quiz
 
 load_dotenv()
 
@@ -29,14 +30,15 @@ def extract_json(response_text: str):
         json_text = re.search(r'\{.*\}', response_text, re.DOTALL).group(0)
         return json.loads(json_text)
     except Exception as e:
-        print("RAW Gemini response:\n", response_text)
         raise ValueError(f"Failed to parse Gemini response as JSON: {e}")
 
 
 # === Gemini quiz generator with UUID injection ===
 async def generate_quiz_from_text(text: str, db: Session):
+    if os.getenv("QUIZ_MODE") == "practice":
+        return practice_quiz(text)
     genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
-    model = genai.GenerativeModel("models/gemini-1.5-flash")
+    model = genai.GenerativeModel(os.environ["GEMINI_MODEL"])
 
     prompt = f"""
 You are an assistant helping students learn. Based on the following content, generate a quiz with 5 multiple-choice questions. Each question must have 4 options and exactly one correct answer.
@@ -58,7 +60,6 @@ Return JSON in the following format:
     """
 
     response = model.generate_content(prompt)
-    print("GEMINI RAW:", response.text)
     data = extract_json(response.text)
 
     for q in data["questions"]:
@@ -67,49 +68,14 @@ Return JSON in the following format:
     return data["questions"]
 
 
-# === Evaluate answers using Gemini ===
-def evaluate_answers(quiz_data, user_answers):
-    genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
-    model = genai.GenerativeModel("models/gemini-1.5-flash")
-
-    prompt = f"""
-You are an AI tutor.
-
-Below is a quiz and a user's selected answers. For each question, return:
-- the correct answer
-- whether the user was right
-- a brief explanation
-
-Respond strictly in JSON format as:
-
-{{
-  "results": [
-    {{
-      "id": "uuid",
-      "question": "...",
-      "user_answer": "...",
-      "correct_answer": "...",
-      "is_correct": true,
-      "explanation": "..."
-    }}
-  ]
-}}
-
-Quiz:
-{quiz_data}
-
-User Answers:
-{user_answers}
-    """
-
-    response = model.generate_content(prompt)
-    return extract_json(response.text)
 
 
 # === Additional quiz generator (no duplicates) ===
 async def generate_additional_questions(text, existing_questions, db: Session):
+    if os.getenv("QUIZ_MODE") == "practice":
+        return practice_quiz(text, existing_questions)
     genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
-    model = genai.GenerativeModel("models/gemini-1.5-flash")
+    model = genai.GenerativeModel(os.environ["GEMINI_MODEL"])
 
     prompt = f"""
 You are a quiz-generating assistant.
@@ -135,7 +101,6 @@ Return JSON in the format:
     """
 
     response = model.generate_content(prompt)
-    print("GEMINI RAW:", response.text)
     data = extract_json(response.text)
 
     for q in data["questions"]:

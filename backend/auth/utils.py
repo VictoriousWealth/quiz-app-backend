@@ -16,7 +16,9 @@ load_dotenv()
 # ==============================
 # JWT & Password Utils
 # ==============================
-SECRET_KEY = os.getenv("SECRET_KEY", "fallback-secret-key")  # Use a real secret in prod
+SECRET_KEY = os.environ["SECRET_KEY"]
+if len(SECRET_KEY) < 32:
+    raise RuntimeError("Set a unique SECRET_KEY of at least 32 characters")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 

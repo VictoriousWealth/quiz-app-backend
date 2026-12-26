@@ -1,3 +1,4 @@
+import os
 from db.models import Base
 from db.session import engine
 
@@ -21,10 +22,7 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "https://quiz-frontend-nick-b973ee3e10ba.herokuapp.com", 
-        # "http://localhost:3000"
-        ],
+    allow_origins=[os.getenv("FRONTEND_ORIGIN", "http://localhost:3000").rstrip("/")],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

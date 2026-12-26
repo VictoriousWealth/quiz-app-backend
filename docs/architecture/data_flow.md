@@ -39,11 +39,8 @@ This document outlines the updated data flow in the AI-Powered Quiz Web App.
    - `quizData` (the full quiz section object)
    - `userAnswers` (dictionary of `question_id: selected_option`)
 3. **Backend**:
-   - Sends both the quiz and answers to Gemini API using the same conversation.
-   - Receives:
-     - Correct answers
-     - Explanations
-     - Score
+   - Checks the quiz owner and question IDs.
+   - Scores each choice against the saved answer and returns explanations.
    - Stores answers and evaluation in DB.
 4. **Frontend** redirects to `/results` with evaluation.
 5. **User** sees results, explanations, and score breakdown.
@@ -63,7 +60,7 @@ This document outlines the updated data flow in the AI-Powered Quiz Web App.
 ## ⚙️ Supporting Services
 - **JWT Auth**: Every action is scoped to authenticated users.
 - **PostgreSQL**: Stores quizzes, answers, attempts, and files.
-- **Gemini API**: Central to quiz generation and evaluation.
+- **Gemini API**: Optional for generation. Practice mode generates cloze questions locally.
 
 ---
 
