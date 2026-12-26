@@ -85,6 +85,7 @@ Use a new database for this schema; existing installations must migrate
 Use a unique `SECRET_KEY` of at least 32 characters.
 The Docker service starts Uvicorn on port 8000. The browser and API use
 different origins, so configure the frontend allowlist before deployment.
+Wrangler state is local only and excluded from version control.
 
 ---
 
